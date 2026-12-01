@@ -14,10 +14,25 @@ class Game():
         self.window_title = window_title
         self.player_surf = pygame.image.load(join("images","player","down","0.png")).convert_alpha()
         self.all_sprites = AllSprites()
+        self.enemies_sprites = pygame.sprite.Group()
         self.collision_sprites = pygame.sprite.Group()
+        self.enemy_event = pygame.event.custom_type()
+        pygame.time.set_timer(self.enemy_event, 2000)
+        self.spawn_positions = []
         self.setup()
+        self.setup_images()
         
         
+
+    def setup_images(self):
+        folders = list(walk(join("images","enemies")))[0][1]
+        self.enemies_frames= {}
+        for folder in folders:
+            for folder_path , subfolders , frames in walk(join("images","enemies",folder)):
+                self.enemies_frames[folder] = []
+                for frame in sorted(frames,key=lambda f:f.split(".")[0]):
+                    self.enemies_frames[folder].append(pygame.image.load(join(folder_path,frame)).convert_alpha())
+
 
     def setup(self):
         map = load_pygame(join("data","maps","world.tmx"))
@@ -30,24 +45,16 @@ class Game():
         
         for obj in map.get_layer_by_name("Objects"):
             CollisionSprite(obj.image,(obj.x,obj.y), (self.all_sprites,self.collision_sprites))
-
-
-        enemies_frames= {"bat":[],"blob":[],"skeleton":[]}
-        enemies_names = list(enemies_frames.keys())
-        for enemy in enemies_frames.keys():
-            for folder_path , subfolders , frames in walk(join("images","enemies",enemy)):
-                for frame in sorted(frames,key=lambda f:f.split(".")[0]):
-                    enemies_frames[enemy].append(pygame.image.load(join(folder_path,frame)).convert_alpha())
         
         for obj in map.get_layer_by_name("Entities"):
             if(obj.name == "Player"):  
                 self.player_sprite = Player(300,(obj.x,obj.y),self.player_surf,self.all_sprites,self.collision_sprites)
                 self.gun = Gun(pygame.image.load(join("images","gun","gun.png")),self.player_sprite,self.all_sprites)
-            elif (obj.name == "Enemy"):
-                enemy_index = random.randint(0,len(enemies_names)-1)
-                enemy_name = enemies_names[enemy_index]
-                Enemy(enemies_frames[enemy_name],(obj.x,obj.y),300,self.player_sprite,self.all_sprites,self.collision_sprites)
         
+        for obj in map.get_layer_by_name("Entities"):
+            if (obj.name == "Enemy"):
+                self.spawn_positions.append((obj.x,obj.y))
+
     def start(self):
         running = True 
         while(running):
@@ -55,6 +62,8 @@ class Game():
             for event in pygame.event.get() :
                 if (event.type == pygame.QUIT):
                     running = False
+                if event.type == self.enemy_event :
+                    Enemy(random.choice(list(self.enemies_frames.values())),random.choice(self.spawn_positions),300,self.player_sprite,(self.all_sprites,self.enemies_sprites),self.collision_sprites)
             self.display_surface.fill("black")
             self.all_sprites.update(dt=dt)
             self.all_sprites.draw(self.player_sprite.rect.center)

@@ -7,10 +7,12 @@ class Enemy(pygame.sprite.Sprite):
         self.player = player
         self.speed = speed
         self.collision_sprites = collision_sprites
+        
         super().__init__(groups)
         self.image = frames[self.frame_index] 
         self.rect = self.image.get_frect(center = pos)
         self.hitbox = self.rect.inflate(-20,-40)
+
 
     
     def animation(self,dt):
@@ -18,11 +20,14 @@ class Enemy(pygame.sprite.Sprite):
         self.image = self.frames[int(self.frame_index % len(self.frames))] 
 
     def update_direction(self):
-        self.enemy_direction = pygame.Vector2(self.player.rect.center) - pygame.Vector2(self.rect.center).normalize()
+        player_pos = pygame.Vector2(self.player.rect.center)
+        enemy_pos = pygame.Vector2(self.rect.center)
+
+        self.enemy_direction = (player_pos-enemy_pos).normalize() if (player_pos-enemy_pos).magnitude() !=0 else self.enemy_direction
 
     def collision(self,direction):
         for collision_sprite in self.collision_sprites :
-            if collision_sprite.rect.colliderect(self.rect):
+            if collision_sprite.rect.colliderect(self.hitbox):
                 if direction == 'H' :
                     if self.enemy_direction.x > 0 :
                         self.hitbox.right = collision_sprite.rect.left
@@ -39,7 +44,9 @@ class Enemy(pygame.sprite.Sprite):
     def update(self,dt):
         self.update_direction()
         self.animation(dt)
-        self.rect.centerx += self.speed * self.enemy_direction.x * dt 
-        self.collision('H')
-        self.rect.centery += self.speed * self.enemy_direction.y * dt 
-        self.collision('W')
+        self.hitbox.centerx += self.speed * self.enemy_direction.x * dt 
+        self.collision("H")
+        
+        self.hitbox.centery += self.speed * self.enemy_direction.y * dt 
+        self.collision("W")
+        self.rect.center = self.hitbox.center
