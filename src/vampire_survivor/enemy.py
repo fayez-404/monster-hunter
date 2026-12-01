@@ -7,6 +7,8 @@ class Enemy(pygame.sprite.Sprite):
         self.player = player
         self.speed = speed
         self.collision_sprites = collision_sprites
+        self.death_time = 0 
+        self.death_duration = 400
         
         super().__init__(groups)
         self.image = frames[self.frame_index] 
@@ -40,13 +42,25 @@ class Enemy(pygame.sprite.Sprite):
                         self.hitbox.top = collision_sprite.rect.bottom
                 self.rect.center = self.hitbox.center
                 
+    def destroy(self):
+        self.death_time = pygame.time.get_ticks()
+        surf = pygame.mask.from_surface(self.frames[0]).to_surface()
+        surf.set_colorkey("black")
+        self.image = surf
+
+    def death_timer(self):
+        if (pygame.time.get_ticks() - self.death_time > self.death_duration):
+            self.kill()
 
     def update(self,dt):
-        self.update_direction()
-        self.animation(dt)
-        self.hitbox.centerx += self.speed * self.enemy_direction.x * dt 
-        self.collision("H")
-        
-        self.hitbox.centery += self.speed * self.enemy_direction.y * dt 
-        self.collision("W")
-        self.rect.center = self.hitbox.center
+        if self.death_time == 0 :
+            self.update_direction()
+            self.animation(dt)
+            self.hitbox.centerx += self.speed * self.enemy_direction.x * dt 
+            self.collision("H")
+            
+            self.hitbox.centery += self.speed * self.enemy_direction.y * dt 
+            self.collision("W")
+            self.rect.center = self.hitbox.center
+        else:
+            self.death_timer()
